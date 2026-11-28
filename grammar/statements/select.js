@@ -26,14 +26,25 @@ export default {
     ),
     wrapped_in_parenthesis(
       alias(
-        choice($._dml_read, $._dml_write),
+        choice(
+          $._dml_read,
+          $._dml_write,
+          // sqlite: WITH t(a, b) AS (VALUES (1, 2), (3, 4))
+          $._cte_values,
+        ),
         $.statement,
       ),
     ),
   ),
 
+  _cte_values: $ => seq($.values),
+
   set_operation: $ => seq(
-    $._select_statement,
+    choice(
+      $._select_statement,
+      // sqlite: VALUES is a select of its own, e.g. VALUES (1) UNION ALL SELECT ...
+      $.values,
+    ),
     repeat1(
       seq(
         field(
@@ -52,7 +63,10 @@ export default {
             ),
           ),
         ),
-        $._select_statement,
+        choice(
+          $._select_statement,
+          $.values,
+        ),
       ),
     ),
   ),
@@ -67,7 +81,28 @@ export default {
           $.select_expression,
         ),
       ),
-      optional($.from),
+      optional(
+        choice(
+          $.from,
+          // sqlite: a select without FROM can still filter, e.g. SELECT 1 WHERE x > 0
+          $._from_less_clauses,
+        ),
+      ),
+  ),
+
+  _from_less_clauses: $ => choice(
+    seq(
+      $.where,
+      optional($.group_by),
+      optional($.having),
+      optional($.order_by),
+      optional($.limit),
+    ),
+    seq(
+      $.order_by,
+      optional($.limit),
+    ),
+    $.limit,
   ),
 
   select: $ => seq(
@@ -296,6 +331,8 @@ export default {
         $.invocation,
         $.object_reference,
         optional_parenthesis($.values),
+        // sqlite accepts a string as a table name, e.g. UPDATE 'my-table'
+        alias($._string_table_name, $.object_reference),
       ),
       optional(
         seq(
@@ -306,6 +343,8 @@ export default {
       repeat(choice($.pivot, $.unpivot)),
     ),
   ),
+
+  _string_table_name: $ => field('name', alias($._single_quote_string, $.identifier)),
 
   _lateral_relation: $ => prec.right(
     seq(
@@ -424,6 +463,13 @@ export default {
         ),
       ),
     ),
+    // sqlite: a join without a constraint, e.g. JOIN generate_series(0, 3) AS s
+    prec.dynamic(-1, seq(
+      optional(join_type($)),
+      $.keyword_join,
+      $.relation,
+      optional($.index_hint),
+    )),
   ),
 
   cross_join: $ => prec.right(

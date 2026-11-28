@@ -12,6 +12,19 @@ export default {
       $.keyword_insert,
       $.keyword_replace
     ),
+    // sqlite: INSERT OR IGNORE, INSERT OR REPLACE, ...
+    optional(
+      seq(
+        $.keyword_or,
+        choice(
+          $.keyword_abort,
+          $.keyword_fail,
+          $.keyword_ignore,
+          $.keyword_replace,
+          $.keyword_rollback,
+        ),
+      ),
+    ),
     optional(
       choice(
         $.keyword_low_priority,
@@ -78,9 +91,13 @@ export default {
 
   assignment: $ => seq(
     field('left',
-      alias(
-        $._qualified_field,
-        $.field,
+      choice(
+        alias(
+          $._qualified_field,
+          $.field,
+        ),
+        // sqlite/postgres: SET (a, b) = (SELECT ...)
+        alias($._column_list, $.list),
       ),
     ),
     '=',

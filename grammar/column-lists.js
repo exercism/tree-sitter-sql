@@ -22,9 +22,28 @@ export default {
     ')',
   ),
 
+  // sqlite: the type is optional, e.g. CREATE TABLE t (a, b)
+  _create_table_column_definitions: $ => seq(
+    '(',
+    comma_list(
+      choice(
+        $.column_definition,
+        alias($._untyped_column_definition, $.column_definition),
+      ),
+      true,
+    ),
+    optional($.constraints),
+    ')',
+  ),
+
   column_definition: $ => prec.left(seq(
     field('name', $._column),
     field('type', $._type),
+    repeat($._column_constraint),
+  )),
+
+  _untyped_column_definition: $ => prec.left(seq(
+    field('name', $._column),
     repeat($._column_constraint),
   )),
 

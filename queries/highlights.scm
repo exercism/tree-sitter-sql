@@ -47,6 +47,7 @@
 
 (literal) @string
 (comment) @comment @spell
+(dot_command) @keyword.directive
 (marginalia) @comment
 
 ((literal) @number
@@ -212,6 +213,12 @@
   (keyword_only)
   (keyword_like)
   (keyword_rlike)
+  (keyword_glob)
+  (keyword_pragma)
+  (keyword_abort)
+  (keyword_fail)
+  (keyword_isnull)
+  (keyword_notnull)
   (keyword_similar)
   (keyword_over)
   (keyword_change)

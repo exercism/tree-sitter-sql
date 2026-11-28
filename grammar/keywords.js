@@ -189,6 +189,7 @@ export default {
   keyword_brin: _ => make_keyword("brin"),
   keyword_like: _ => choice(make_keyword("like"),make_keyword("ilike")),
   keyword_rlike: _ => choice(make_keyword("rlike"),make_keyword("regexp")),
+  keyword_glob: _ => make_keyword("glob"), // sqlite
   keyword_similar: _ => make_keyword("similar"),
   keyword_unsigned: _ => make_keyword("unsigned"),
   keyword_zerofill: _ => make_keyword("zerofill"),
@@ -249,6 +250,11 @@ export default {
   keyword_called: _ => make_keyword("called"),
   keyword_input: _ => make_keyword("input"),
   keyword_strict: _ => make_keyword("strict"),
+  keyword_pragma: _ => make_keyword("pragma"), // sqlite
+  keyword_abort: _ => make_keyword("abort"), // sqlite
+  keyword_fail: _ => make_keyword("fail"), // sqlite
+  keyword_isnull: _ => make_keyword("isnull"), // sqlite
+  keyword_notnull: _ => make_keyword("notnull"), // sqlite
   keyword_cost: _ => make_keyword("cost"),
   keyword_rows: _ => make_keyword("rows"),
   keyword_support: _ => make_keyword("support"),
@@ -341,6 +347,7 @@ export default {
   is_not: $ => prec.left(seq($.keyword_is, $.keyword_not)),
   not_like: $ => seq($.keyword_not, $.keyword_like),
   not_rlike: $ => seq($.keyword_not, $.keyword_rlike),
+  not_glob: $ => seq($.keyword_not, $.keyword_glob),
   similar_to: $ => seq($.keyword_similar, $.keyword_to),
   not_similar_to: $ => seq($.keyword_not, $.keyword_similar, $.keyword_to),
   distinct_from: $ => seq($.keyword_is, $.keyword_distinct, $.keyword_from),

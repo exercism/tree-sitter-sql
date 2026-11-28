@@ -35,6 +35,8 @@ export default grammar({
     [$.timestamp],
     [$.all_fields],
     [$.values],
+    [$._column, $.object_reference],
+    [$.join],
   ],
 
   precedences: $ => [
@@ -65,13 +67,17 @@ export default grammar({
     program: $ => seq(
       // any number of transactions, statements, or blocks with a terminating ;
       repeat(
-        seq(
-          choice(
-            $.transaction,
-            $.statement,
-            $.block,
+        choice(
+          seq(
+            choice(
+              $.transaction,
+              $.statement,
+              $.block,
+            ),
+            ';',
           ),
-          ';',
+          // sqlite shell commands such as `.mode csv`, which take no ';'
+          $.dot_command,
         ),
       ),
       // optionally, a single statement without a terminating ;
@@ -81,6 +87,7 @@ export default grammar({
     ),
 
     comment: _ => /--.*/,
+    dot_command: _ => token(seq('.', /[a-zA-Z]+/, /[^\n]*/)),
     // https://stackoverflow.com/questions/13014947/regex-to-match-a-c-style-multiline-comment
     marginalia: _ => /\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\//,
 

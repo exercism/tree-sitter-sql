@@ -28,8 +28,12 @@ export default {
       $.between_expression,
       $.parenthesized_expression,
       $.object_id,
+      // sqlite: `array` is a common column name, e.g. json_each(array)
+      alias($._keyword_array_field, $.field),
     )
   ),
+
+  _keyword_array_field: $ => prec(-1, field('name', alias($.keyword_array, $.identifier))),
 
     object_reference: $ => choice(
       seq(
@@ -269,6 +273,7 @@ export default {
       ['%', 'binary_times'],
       ['^', 'binary_exp'],
       ['=', 'binary_relation'],
+      ['==', 'binary_relation'], // sqlite
       ['<', 'binary_relation'],
       ['<=', 'binary_relation'],
       ['!=', 'binary_relation'],
@@ -282,6 +287,8 @@ export default {
       [$.not_like, 'pattern_matching'],
       [$.keyword_rlike, 'pattern_matching'],
       [$.not_rlike, 'pattern_matching'],
+      [$.keyword_glob, 'pattern_matching'], // sqlite
+      [$.not_glob, 'pattern_matching'], // sqlite
       [$.similar_to, 'pattern_matching'],
       [$.not_similar_to, 'pattern_matching'],
       [$.keyword_escape, 'pattern_matching'],
@@ -334,6 +341,16 @@ export default {
   ),
 
   unary_expression: $ => choice(
+    // sqlite: postfix null tests, e.g. x ISNULL, x NOTNULL
+    ...[
+      [$.keyword_isnull, 'binary_is'],
+      [$.keyword_notnull, 'binary_is'],
+    ].map(([operator, precedence]) =>
+      prec.left(precedence, seq(
+        field('operand', $._expression),
+        field('operator', operator),
+      ))
+    ),
     ...[
       [$.keyword_not, 'unary_not'],
       [$.bang, 'unary_not'],

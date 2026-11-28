@@ -44,7 +44,32 @@ export default {
       $.while_statement,
       $.grant_statement,
       $.revoke_statement,
+      $.pragma_statement,
     ),
+  ),
+
+  // sqlite: PRAGMA foreign_keys = ON, PRAGMA table_info(t)
+  pragma_statement: $ => prec.right(seq(
+    $.keyword_pragma,
+    $.object_reference,
+    optional(
+      choice(
+        seq(
+          '=',
+          field('value', $._pragma_value),
+        ),
+        wrapped_in_parenthesis(
+          field('value', $._pragma_value),
+        ),
+      ),
+    ),
+  )),
+
+  _pragma_value: $ => choice(
+    $.literal,
+    $.identifier,
+    $.keyword_on,
+    $.keyword_off,
   ),
 
   while_statement: $ => prec.left(seq(

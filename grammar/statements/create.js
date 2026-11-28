@@ -46,7 +46,7 @@ export default {
       $.object_reference,
       choice(
         seq(
-          $.column_definitions,
+          alias($._create_table_column_definitions, $.column_definitions),
           repeat($._table_settings),
           optional(
             seq(
@@ -523,13 +523,29 @@ export default {
           // mariadb
           optional(seq(choice($.keyword_follows, $.keyword_precedes), $.identifier)),
         ),
-        seq($.keyword_when, wrapped_in_parenthesis($._expression)),
+        // sqlite allows the condition without parentheses
+        prec.right(seq($.keyword_when, $._expression)),
       ),
     ),
-    $.keyword_execute,
-    choice($.keyword_function, $.keyword_procedure),
-    $.object_reference,
-    paren_list(field('parameter', $.term)),
+    choice(
+      seq(
+        $.keyword_execute,
+        choice($.keyword_function, $.keyword_procedure),
+        $.object_reference,
+        paren_list(field('parameter', $.term)),
+      ),
+      // sqlite: BEGIN UPDATE ...; END
+      seq(
+        $.keyword_begin,
+        repeat1(
+          seq(
+            $.statement,
+            ';',
+          ),
+        ),
+        $.keyword_end,
+      ),
+    ),
   ),
 
   _create_trigger_event: $ => choice(
